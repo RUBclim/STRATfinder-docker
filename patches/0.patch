@@ -1,0 +1,53 @@
+diff --git a/functions/standardise_resolution.m b/functions/standardise_resolution.m
+index d681237..00ebd2f 100755
+--- a/functions/standardise_resolution.m
++++ b/functions/standardise_resolution.m
+@@ -48,7 +48,7 @@ lov2     = (data.ov_limit_night * eA) + SET.sensor.Hagl; %mvh
+ CBH = NaN(length(data.layer),length(data.cloud_base_height));
+ CTH = NaN(length(data.layer),length(data.cloud_base_height));
+ 
+-for k=1:size(data.layer)
++for k=1:length(data.layer)
+     CBH(k,:) = data.cloud_base_height(k,:);
+     CBH(k,:) = (CBH(k,:) * eA) - SET.sensor.Hagl;
+ end
+@@ -60,7 +60,7 @@ for j=1:length(BB.time)
+         indx = find(data.time > BB.time(j-1) & data.time <= BB.time(j));
+     end
+     if ~isempty(indx)
+-        for k=1:size(data.layer)
++        for k=1:length(data.layer)
+             my_field = strcat('cbh_',num2str(k));
+             [BB.(my_field)(j),isC] = min(CBH(k,indx),[],'omitnan');
+         end
+@@ -73,7 +73,7 @@ for j=1:length(BB.time)
+             BB.rain(j)         = any(data.sci(indx)>0 & data.sci(indx)~=2);
+         end
+ 
+-        for k=1:size(data.layer)
++        for k=1:length(data.layer)
+             my_field = strcat('cbh_',num2str(k));
+             my_field_cth = strcat('cth_',num2str(k));
+             if(~isnan(BB.(my_field)(j)))
+diff --git a/utils/sgolay_smooth.m b/utils/sgolay_smooth.m
+index b43af3b..203b84c 100755
+--- a/utils/sgolay_smooth.m
++++ b/utils/sgolay_smooth.m
+@@ -121,7 +121,7 @@ if(dn>n)
+     error('Differentiation Order too Large!');    
+ end
+ 
+-if flag
++if flag && ~isdeployed()
+     x=sym(x);
+     x0=sym(x0);
+ end
+@@ -134,7 +134,7 @@ end
+ % h=inv(A'*A)*A';
+ h=(A'*A)\A';
+ 
+-if flag
++if flag && ~isdeployed()
+     hx=sym([(zeros(1,dn)) prod(1:dn)]);  %order=0:dn-1,& dn,respectively
+     for k=1:n-dn                        %order=dn+1:n=dn+k
+         hx=[hx sym(x0^k*prod(dn+k:-1:k+1))];
