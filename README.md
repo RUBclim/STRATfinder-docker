@@ -183,3 +183,19 @@ Notes:
 - Tagged image removal (`<IMAGE_NAME>:<tag>`) depends on `IMAGE_TAG` being set in the
   environment or make invocation.
 - If an image does not exist, cleanup prints a skip message and continues.
+
+## Publishing to GitHub Container Registry
+
+Images are published to `ghcr.io` via the **Build and Push Docker Image** workflow,
+which is triggered manually.
+
+**Via the GitHub UI:** Actions → Build and Push Docker Image → Run workflow. Fill in
+`stratfinder_ref` (default: `master`) and `matlab_version` (default: `r2025b`).
+
+The published image will be tagged as:
+
+- `ghcr.io/<owner>/<repo>:<stratfinder-version>-<matlab-version>` (e.g.
+  `v2025.10-r2025b`)
+- `ghcr.io/<owner>/<repo>:latest`
+
+A signed build-provenance attestation is generated and pushed alongside each image.

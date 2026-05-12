@@ -1,0 +1,78 @@
+name: Build and Push Docker Image
+
+on:
+  workflow_dispatch:
+    inputs:
+      stratfinder_ref:
+        description: "STRATfinder git ref to build (tag, branch, or commit SHA)"
+        required: false
+        default: "master"
+        type: string
+      matlab_version:
+        description: "MATLAB runtime version (e.g. r2025b)"
+        required: false
+        default: "r2025b"
+        type: string
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}
+
+jobs:
+  build_and_push:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      attestations: write
+      id-token: write
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+      with:
+        submodules: true
+
+    - name: Set lowercase image ref
+      run: |
+        echo "IMAGE_FULL=${{ env.REGISTRY }}/$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')/stratfinder" >> $GITHUB_ENV
+
+    - name: Compute image tag
+      id: meta
+      run: |
+        git -C stratfinder fetch --tags
+        git -C stratfinder checkout "${{ inputs.stratfinder_ref }}"
+        VERSION=$(git -C stratfinder describe --tags --always 2>/dev/null || echo "${{ inputs.stratfinder_ref }}")
+        echo "version=${VERSION}" >> $GITHUB_OUTPUT
+        echo "image_tag=${VERSION}-${{ inputs.matlab_version }}" >> $GITHUB_OUTPUT
+
+    - name: Log in to Container registry
+      uses: docker/login-action@v3
+      with:
+        registry: ${{ env.REGISTRY }}
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+
+    - name: Build Docker image
+      run: |
+        make build \
+          STRATFINDER_REF="${{ inputs.stratfinder_ref }}" \
+          MATLAB_VERSION=${{ inputs.matlab_version }} \
+          IMAGE_NAME=${{ env.IMAGE_FULL }}
+
+    - name: Push Docker image
+      id: push
+      run: |
+        docker push ${{ env.IMAGE_FULL }}:${{ steps.meta.outputs.image_tag }}
+        docker push ${{ env.IMAGE_FULL }}:latest
+        DIGEST=$(docker inspect --format='{{index .RepoDigests 0}}' \
+          "${{ env.IMAGE_FULL }}:${{ steps.meta.outputs.image_tag }}" \
+          | cut -d'@' -f2)
+        echo "digest=${DIGEST}" >> $GITHUB_OUTPUT
+
+    - name: Generate artifact attestation
+      uses: actions/attest-build-provenance@v2
+      with:
+        subject-name: ${{ env.IMAGE_FULL }}
+        subject-digest: ${{ steps.push.outputs.digest }}
+        push-to-registry: true
