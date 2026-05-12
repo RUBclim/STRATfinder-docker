@@ -16,7 +16,7 @@ def run_stratfinder(
         'docker',  'run',
         # use the current user to get permissions right in the output folder
         '-u', f'{os.getuid()}:{os.getgid()}',
-        '--rm', '-ti',
+        '--rm',
         '--workdir', '/data',
         '-v', f'{pwd}:/data',
         container_image,
